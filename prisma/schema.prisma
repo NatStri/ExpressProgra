@@ -14,26 +14,95 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-//model Usuario{
-//  id Int @id @default(autoincrement())
-//  nombre String
-//  email String @unique
-//  creadoEn DateTime @default(now())
-//  cart Cart @relation(fields: [cartId], references: [id])
-//  cartId Int
-//}
+// --- Relación 1:1 (Uno a Uno) ---
+// Un Usuario tiene exactamente un Perfil, y un Perfil pertenece exactamente a un Usuario.
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nombre    String
+  email     String   @unique
+  creadoEn  DateTime @default(now())
+  
 
-//Relacion N:N
+  perfil    Perfil?
+
+  // Relación 1:N: Un usuario puede tener muchos pedidos.
+  pedidos   Pedido[]
+  
+  // Tu relación inicial (que parece ser 1:1 o 1:N a Cart, ajustada aquí a 1:1 para el ejemplo)
+  cart      Cart     @relation(fields: [cartId], references: [id])
+  cartId    Int      @unique // <-- 'unique' hace que sea 1:1
+}
+
+model Perfil {
+  id        Int      @id @default(autoincrement())
+  biografia String?
+  
+  // Campo que establece el vínculo con Usuario (la FK).
+  usuarioId Int      @unique // <-- 'unique' asegura que solo un Perfil se asocie a un Usuario
+  
+  // Relación 1:1: El campo 'usuario' apunta al modelo Usuario.
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+}
+
+// --- Relación 1:N (Uno a Muchos) ---
+// Un Usuario puede tener muchos Pedidos, pero cada Pedido pertenece a un solo Usuario.
+model Pedido {
+  id        Int      @id @default(autoincrement())
+  fecha     DateTime @default(now())
+  total     Decimal
+  
+  // Campo que almacena la clave foránea (FK) del usuario.
+  usuarioId Int
+  
+  // Relación 1:N: El campo 'usuario' apunta al modelo Usuario.
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  
+  // Un pedido tiene muchos ítems (detalle del pedido)
+  items     ItemPedido[]
+}
+
+// Otro ejemplo 1:N (Un pedido tiene muchos ítems)
+model ItemPedido {
+  id        Int      @id @default(autoincrement())
+  cantidad  Int
+  
+  // Clave foránea del Pedido
+  pedidoId  Int
+  pedido    Pedido @relation(fields: [pedidoId], references: [id])
+  
+  // Clave foránea del Producto
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id])
+}
+
+
+// Modelo base para la relación 1:1 con Usuario (asumiendo que era 1:1)
+model Cart {
+  id        Int      @id @default(autoincrement())
+  // La relación de vuelta a Usuario
+  usuario   Usuario?
+}
+
+
+// --- Relación N:N (Muchos a Muchos) ---
+// Un Producto puede tener varias Categorías, y una Categoría puede tener varios Productos.
 model Producto {
-  id Int @id @default(autoincrement())
-  nombre String
-  precio Decimal
-  stock Int
-  categorias Categoria[]
+  id           Int          @id @default(autoincrement())
+  nombre       String
+  precio       Decimal
+  stock        Int
+  
+  // Relación N:N: El campo 'categorias' apunta al modelo Categoria.
+  categorias   Categoria[]
+  
+  // Relación 1:N: Un producto puede estar en muchos ítems de pedido
+  itemsPedido  ItemPedido[]
 }
 
 model Categoria {
-  id Int @id @default(autoincrement())
-  nombre String @unique
+  id        Int      @id @default(autoincrement())
+  nombre    String   @unique
+  
+  // Relación N:N: El campo 'productos' apunta al modelo Producto.
   productos Producto[]
 }
